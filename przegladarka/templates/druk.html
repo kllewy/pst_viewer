@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>{{ m.subject or '(bez tematu)' }}</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 13px; color: #111; margin: 24px auto; max-width: 820px; }
+  .bar { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 16px; }
+  .bar button { font: inherit; padding: 6px 14px; border: 1px solid #c7cbd1; background: #fff; border-radius: 6px; cursor: pointer; }
+  .bar button.primary { background: #0f6cbd; border-color: #0f6cbd; color: #fff; }
+  h1 { font-size: 19px; margin: 0 0 12px; }
+  table.hdr { border-collapse: collapse; width: 100%; margin-bottom: 14px; }
+  table.hdr th { text-align: left; width: 90px; vertical-align: top; color: #555; font-weight: 600; padding: 2px 8px 2px 0; }
+  table.hdr td { padding: 2px 0; word-break: break-word; }
+  hr { border: 0; border-top: 1px solid #bbb; margin: 12px 0 16px; }
+  .meta { color: #666; font-size: 11px; margin-top: 24px; border-top: 1px solid #ddd; padding-top: 8px; }
+  .content img { max-width: 100%; height: auto; }
+  pre.txt { white-space: pre-wrap; font-family: inherit; margin: 0; }
+  @media print { .bar { display: none; } body { margin: 0; max-width: none; } }
+</style>
+{{ styles }}
+</head>
+<body>
+<div class="bar">
+  <button type="button" id="close">Zamknij</button>
+  <button type="button" class="primary" id="print">Drukuj / zapisz jako PDF</button>
+</div>
+<h1>{{ m.subject or '(bez tematu)' }}</h1>
+<table class="hdr">
+  <tr><th>Od</th><td>{{ m.sender_name or '' }}{% if m.sender_email and m.sender_email != m.sender_name %} &lt;{{ m.sender_email }}&gt;{% endif %}</td></tr>
+  {% if m.to_text %}<tr><th>Do</th><td>{{ m.to_text }}</td></tr>{% endif %}
+  {% if m.cc_text %}<tr><th>DW</th><td>{{ m.cc_text }}</td></tr>{% endif %}
+  {% if m.bcc_text %}<tr><th>UDW</th><td>{{ m.bcc_text }}</td></tr>{% endif %}
+  <tr><th>Data</th><td>{{ m.dt|data }}</td></tr>
+  {% if atts %}<tr><th>Załączniki</th><td>{% for a in atts %}{{ a.name }}{% if a.size %} ({{ a.size|rozmiar }}){% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</td></tr>{% endif %}
+</table>
+<hr>
+<div class="content">{{ inner }}</div>
+<div class="meta">Wydruk z archiwum PST · folder: {{ folder }} · wygenerowano {{ printed.strftime('%d.%m.%Y %H:%M') }}</div>
+<script nonce="{{ nonce }}">
+  document.getElementById('print').addEventListener('click', function () { window.print(); });
+  document.getElementById('close').addEventListener('click', function () { window.close(); });
+</script>
+</body>
+</html>

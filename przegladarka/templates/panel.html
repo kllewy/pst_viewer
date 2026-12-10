@@ -1,0 +1,66 @@
+<article class="msg" data-id="{{ m.id }}">
+  <div class="msg-head">
+    <div class="crumbs">
+      <svg class="ic"><use href="#i-{{ m.cls|ikona }}"/></svg>
+      <span>{{ m.cls|rodzaj }}</span><span class="sep">·</span><span>{{ archive }}</span><span class="sep">›</span><span>{{ folder }}</span>
+    </div>
+    <h2>{{ m.subject or '(bez tematu)' }}</h2>
+    <dl class="fields">
+      <dt>Od</dt>
+      <dd>{% if m.sender_name %}<b>{{ m.sender_name }}</b>{% endif %}
+          {% if m.sender_email and m.sender_email != m.sender_name %}<span class="addr">&lt;{{ m.sender_email }}&gt;</span>{% endif %}
+          {% if not m.sender_name and not m.sender_email %}—{% endif %}</dd>
+      {% for label, value in [('Do', m.to_text), ('DW', m.cc_text), ('UDW', m.bcc_text)] %}
+        {% if value %}
+        <dt>{{ label }}</dt>
+        <dd>{% if value|length > 220 %}<details class="more"><summary>{{ value[:200] }}…</summary>{{ value }}</details>{% else %}{{ value }}{% endif %}</dd>
+        {% endif %}
+      {% endfor %}
+      <dt>Data</dt><dd>{{ m.dt|data or '—' }}</dd>
+      {% for k, v in extra %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}
+    </dl>
+
+    <div class="actions">
+      <a class="btn" href="{{ url_for('eml', mid=m.id) }}" title="Pobierz jako plik .eml (otworzy się w Outlooku lub Thunderbirdzie)">
+        <svg class="ic"><use href="#i-download"/></svg>Zapisz .eml</a>
+      <a class="btn" href="{{ url_for('druk', mid=m.id) }}" target="_blank" rel="noopener" title="Widok do druku i zapisu jako PDF">
+        <svg class="ic"><use href="#i-print"/></svg>Drukuj / PDF</a>
+      {% if has_headers %}
+      <button class="btn" type="button" data-headers="{{ url_for('headers', mid=m.id) }}">
+        <svg class="ic"><use href="#i-code"/></svg>Nagłówki</button>
+      {% endif %}
+      {% if has_external %}
+      <button class="btn warn" type="button" data-ext="{{ url_for('body', mid=m.id, ext=1) }}" title="Obrazy z internetu są domyślnie blokowane (mogą zawierać śledzące piksele)">
+        <svg class="ic"><use href="#i-image"/></svg>Pokaż obrazy z internetu</button>
+      {% endif %}
+    </div>
+    <pre class="headers" hidden></pre>
+
+    {% if atts %}
+    <ul class="atts">
+      {% for a in atts %}
+      <li>
+        {% if a.method == 5 %}
+        <span class="att disabled" title="Wiadomości osadzonej nie da się otworzyć w tej wersji programu">
+          <svg class="ic"><use href="#i-mail"/></svg><span class="nm">{{ a.name }}</span></span>
+        {% else %}
+        <a class="att" href="{{ url_for('attachment', mid=m.id, idx=a.idx) }}" title="Pobierz">
+          <svg class="ic"><use href="#i-clip"/></svg><span class="nm">{{ a.name }}</span>
+          <span class="sz">{{ a.size|rozmiar }}</span></a>
+        {% set mt = (a.mime or '') %}
+        {% if mt in ('image/png','image/jpeg','image/gif','image/webp','image/bmp','application/pdf') or (a.name or '')|lower|regex_preview %}
+        <a class="att-prev" href="{{ url_for('attachment', mid=m.id, idx=a.idx, podglad=1) }}" target="_blank" rel="noopener" title="Podgląd w nowej karcie"><svg class="ic"><use href="#i-eye"/></svg></a>
+        {% endif %}
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% if empty and not atts %}
+  <p class="muted pad">(brak treści)</p>
+  {% else %}
+  <iframe class="body" title="Treść wiadomości" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          referrerpolicy="no-referrer" src="{{ url_for('body', mid=m.id) }}"></iframe>
+  {% endif %}
+</article>

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Archiwa · {{ app_title }}{% endblock %}
+{% block content %}
+<main class="page">
+  <h1>Archiwa w indeksie</h1>
+  <p class="muted">Pliki PST są tylko czytane — program nigdy ich nie zmienia. Indeks wyszukiwania zajmuje
+    <b>{{ db_size|rozmiar }}</b> (<code>{{ db_path }}</code>).</p>
+
+  {% for a in archives %}
+  <section class="card">
+    <div class="card-head">
+      <h2><svg class="ic"><use href="#i-box"/></svg>{{ a.name }}</h2>
+      <a class="btn" href="{{ url_for('index', a=a.id) }}">Otwórz</a>
+    </div>
+    <p class="muted">{{ a.n|elementy }}{% if a.dmin %} · od {{ a.dmin|data }} do {{ a.dmax|data }}{% endif %}</p>
+    <table class="grid">
+      <thead><tr><th>Plik</th><th>Rozmiar</th><th>Status</th><th>Elementy</th><th>Błędy odczytu</th><th>Import</th></tr></thead>
+      <tbody>
+      {% for f in files.get(a.id, []) %}
+        <tr>
+          <td><div>{{ f.name }}</div><div class="muted small">{{ f.path }}{% if not f.exists %} <span class="bad">— plik niedostępny</span>{% endif %}</div></td>
+          <td>{{ f.size|rozmiar }}</td>
+          <td><span class="tag {{ 'ok' if f.status == 'gotowy' else 'warn' }}">{{ f.status }}</span></td>
+          <td>{{ f['items']|liczba }}</td>
+          <td>{{ f.errors|liczba }}</td>
+          <td class="small">{{ f.finished or f.started or '' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% else %}
+  <p>Nie zaimportowano jeszcze żadnego pliku.</p>
+  {% endfor %}
+
+  <section class="card help">
+    <h2>Jak dodać kolejny plik PST</h2>
+    <ol>
+      <li>Nie musisz zamykać przeglądarki — import może działać równolegle.</li>
+      <li>Przeciągnij plik <b>.pst</b> (albo cały folder z eksportem) na <b>importuj.bat</b> w folderze programu.</li>
+      <li>Części jednego eksportu Purview (<code>.001.pst</code>, <code>.002.pst</code>…) trafią do jednego archiwum automatycznie.</li>
+      <li>Przerwany import (zamknięte okno, Ctrl+C) wystarczy uruchomić ponownie — zostanie wznowiony.</li>
+    </ol>
+  </section>
+</main>
+{% endblock %}

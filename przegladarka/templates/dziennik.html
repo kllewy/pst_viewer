@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Dziennik dostępu · {{ app_title }}{% endblock %}
+{% block content %}
+<main class="page">
+  <h1>Dziennik dostępu</h1>
+  <p class="muted">Kto i kiedy otwierał wiadomości, pobierał załączniki lub eksportował dane (ostatnie 1000 wpisów).</p>
+  <table class="grid">
+    <thead><tr><th>Czas</th><th>Użytkownik</th><th>Czynność</th><th>Element</th><th>Szczegóły</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="nowrap">{{ r.ts }}</td>
+        <td>{{ r.user }}</td>
+        <td>{{ r.action }}</td>
+        <td>{% if r.message_id %}<a href="{{ url_for('index', m=r.message_id) }}" data-open="{{ r.message_id }}">{{ r.subject or '(bez tematu)' }}</a>
+            <div class="muted small">{{ r.archive_name or '' }}</div>{% endif %}</td>
+        <td>{{ r.detail or '' }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">Brak wpisów.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</main>
+{% endblock %}

@@ -1,0 +1,12 @@
+# Srodowisko Pythona tworzone przez _srodowisko.bat
+.venv/
+__pycache__/
+*.pyc
+
+# Indeks, dziennik dostepu i logi - zawieraja tresc poczty, nigdy do repozytorium
+dane/
+
+# Pliki skrzynek
+*.pst
+*.ost
+*.eml

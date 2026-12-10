@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="page narrow">
+  <section class="card help">
+    <h1>Brak zaimportowanych archiwów</h1>
+    <p>Przeglądarka czyta pocztę z indeksu, który trzeba raz zbudować z pliku PST.</p>
+    <ol>
+      <li>W folderze programu przeciągnij plik <b>.pst</b> (albo folder z eksportem z Purview) na <b>importuj.bat</b>.</li>
+      <li>Poczekaj na koniec importu — duży plik (kilkanaście GB) może się indeksować kilkadziesiąt minut.</li>
+      <li>Odśwież tę stronę.</li>
+    </ol>
+    <p class="muted small">Plik PST jest otwierany wyłącznie do odczytu.</p>
+  </section>
+</main>
+{% endblock %}

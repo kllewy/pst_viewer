@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block body_class %}mail{% endblock %}
+
+{% macro tree_nodes(nodes, depth) %}
+<ul class="tree">
+{% for n in nodes %}
+  <li>
+  {% set link_html %}
+    <a href="{{ url_for('index', a=archive_id, f=n.id) }}" class="node{% if n.id == folder_id %} sel{% endif %}" title="{{ n.name }}">
+      <svg class="ic"><use href="#i-{{ n.kind if n.kind in ('calendar','contacts','tasks','notes','journal') else 'folder' }}"/></svg>
+      <span class="nm">{{ n.name }}</span>
+      {% if n['items'] %}<span class="cnt">{{ n['items']|liczba }}</span>{% endif %}
+    </a>
+  {% endset %}
+  {% if n.children %}
+    <details{% if depth < 1 or n.id in open_ids %} open{% endif %}>
+      <summary>{{ link_html }}</summary>
+      {{ tree_nodes(n.children, depth + 1) }}
+    </details>
+  {% else %}
+    <div class="leaf">{{ link_html }}</div>
+  {% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% endmacro %}
+
+{% block search %}
+<form class="search" method="get" action="{{ url_for('index') }}" id="search-form">
+  <input type="hidden" name="a" value="{{ 'all' if all_archives else archive_id }}">
+  {% if folder_id %}<input type="hidden" name="f" value="{{ folder_id }}">{% endif %}
+  <div class="searchbox">
+    <svg class="ic"><use href="#i-search"/></svg>
+    <input type="search" name="q" value="{{ q }}" autocomplete="off"
+           placeholder="Szukaj: temat, treść, nadawca, adresaci, nazwy załączników…" aria-label="Szukaj">
+    <button type="button" class="ghost filt-toggle{% if od or do or d1 or d2 or only_att %} active{% endif %}" aria-expanded="false" title="Filtry">
+      <svg class="ic"><use href="#i-filter"/></svg>Filtry
+    </button>
+    <button type="submit" class="primary">Szukaj</button>
+  </div>
+  <div class="filters"{% if not (od or do or d1 or d2 or only_att) %} hidden{% endif %}>
+    <label>Od <input type="text" name="od" value="{{ od }}" placeholder="nazwisko lub adres"></label>
+    <label>Do / DW <input type="text" name="do" value="{{ do }}" placeholder="nazwisko lub adres"></label>
+    <label>Data od <input type="date" name="d1" value="{{ d1 }}"></label>
+    <label>do <input type="date" name="d2" value="{{ d2 }}"></label>
+    <label class="chk"><input type="checkbox" name="zal" value="1"{% if only_att %} checked{% endif %}> tylko z załącznikami</label>
+    <label>Zakres
+      <select name="zakres">
+        {% if folder_id %}<option value="folder"{% if zakres=='folder' %} selected{% endif %}>bieżący folder i podfoldery</option>{% endif %}
+        {% if not all_archives %}<option value="archiwum"{% if zakres=='archiwum' %} selected{% endif %}>całe archiwum</option>{% endif %}
+        <option value="wszystkie"{% if zakres=='wszystkie' %} selected{% endif %}>wszystkie archiwa</option>
+      </select>
+    </label>
+    <a class="reset" href="{{ url_for('index', a='all' if all_archives else archive_id, f=folder_id) }}">Wyczyść</a>
+    <p class="hint">Wpisz początek słowa (np. <b>faktur</b> znajdzie „faktura”, „faktury”). Polskie znaki są opcjonalne.
+      Dokładna fraza w cudzysłowie, wykluczenie z minusem: <b>"umowa zlecenie" -aneks</b>.</p>
+  </div>
+</form>
+{% endblock %}
+
+{% block content %}
+<main class="panes">
+  <aside class="sidebar">
+    <label class="arch-select">
+      <span>Archiwum</span>
+      <select id="archive-select">
+        {% for a in archives %}
+        <option value="{{ a.id }}"{% if a.id == archive_id %} selected{% endif %}>{{ a.name }} ({{ a.n|liczba }})</option>
+        {% endfor %}
+        {% if archives|length > 1 %}<option value="all"{% if all_archives %} selected{% endif %}>— wszystkie archiwa —</option>{% endif %}
+      </select>
+    </label>
+    {% if archive_id %}
+    <a class="node all{% if not folder_id %} sel{% endif %}" href="{{ url_for('index', a=archive_id) }}">
+      <svg class="ic"><use href="#i-mail"/></svg><span class="nm">Wszystkie elementy</span>
+    </a>
+    <nav class="folders" aria-label="Foldery">{{ tree_nodes(tree, 0) }}</nav>
+    {% else %}
+    <p class="muted small pad">Wybrano wszystkie archiwa — drzewo folderów jest dostępne po wybraniu jednego archiwum.</p>
+    {% endif %}
+  </aside>
+
+  <section class="list" aria-label="Lista wiadomości">
+    <div class="list-head">
+      <div class="title">
+        {% if searching %}<strong>Wyniki wyszukiwania</strong>
+          <span class="muted">· {% if zakres=='folder' and folder_label %}{{ folder_label }}{% elif zakres=='wszystkie' or all_archives %}wszystkie archiwa{% else %}całe archiwum{% endif %}</span>
+        {% elif folder_label %}<strong>{{ folder_label }}</strong>
+        {% else %}<strong>Wszystkie elementy</strong>{% endif %}
+      </div>
+      <div class="tools">
+        <span class="muted">{% if total %}{{ ((page-1)*page_size + 1)|liczba }}–{{ [page*page_size, total]|min|liczba }} z {{ total|liczba }}{% else %}brak elementów{% endif %}</span>
+        <a class="ghost small" href="{{ link(sort='stare' if sort=='nowe' else 'nowe', p=None) }}" title="Zmień kolejność">
+          {{ 'Najnowsze ↓' if sort=='nowe' else 'Najstarsze ↑' }}
+        </a>
+        {% if pages > 1 %}
+        <span class="pager">
+          {% if page > 1 %}<a class="ghost small" href="{{ link(p=page-1) }}" aria-label="Poprzednia strona">‹</a>{% endif %}
+          <span class="muted small">{{ page }}/{{ pages }}</span>
+          {% if page < pages %}<a class="ghost small" href="{{ link(p=page+1) }}" aria-label="Następna strona">›</a>{% endif %}
+        </span>
+        {% endif %}
+      </div>
+    </div>
+    {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+    <div class="rows" id="rows" tabindex="0">
+      {% for r in rows %}
+      <div class="row" data-id="{{ r.id }}" role="button" tabindex="-1">
+        <svg class="ic kind"><use href="#i-{{ r.cls|ikona }}"/></svg>
+        <div class="main">
+          <div class="line1">
+            <span class="who">{% if sent_folder %}Do: {{ r.to_text or '—' }}{% else %}{{ r.sender_name or r.sender_email or '—' }}{% endif %}</span>
+            <span class="date">{{ r.dt|data }}</span>
+          </div>
+          <div class="line2">
+            <span class="subj">{{ r.subject or '(bez tematu)' }}</span>
+            {% if r.att_count %}<svg class="ic clip" aria-label="załączniki"><use href="#i-clip"/></svg>{% endif %}
+          </div>
+          {% if multi_folder %}<div class="line3">{% if all_archives or zakres=='wszystkie' %}{{ r.archive_name }} › {% endif %}{{ r.folder_name }}</div>{% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="empty">{% if searching %}Brak wyników. Spróbuj krótszego początku słowa albo szerszego zakresu.{% else %}Ten folder jest pusty.{% endif %}</div>
+      {% endfor %}
+    </div>
+    {% if pages > 1 %}
+    <div class="list-foot">
+      {% if page > 1 %}<a class="ghost small" href="{{ link(p=page-1) }}">‹ Poprzednie</a>{% endif %}
+      <span class="muted small">Strona {{ page }} z {{ pages }}</span>
+      {% if page < pages %}<a class="ghost small" href="{{ link(p=page+1) }}">Następne ›</a>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="preview" id="preview" aria-live="polite">
+    <div class="placeholder">
+      <svg class="ic big"><use href="#i-msg"/></svg>
+      <p>Wybierz element z listy, aby go wyświetlić.</p>
+      <p class="muted small">Strzałki ↑ ↓ przechodzą między wiadomościami.</p>
+    </div>
+  </section>
+</main>
+{% endblock %}
